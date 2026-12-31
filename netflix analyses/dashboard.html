@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Netflix Catalog Analytics | Auspify</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e5edf7;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:clamp(18px,4vw,48px)}header{border-bottom:1px solid #304059;padding-bottom:24px}
+.eyebrow{color:#39d4bf;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.76rem}
+h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.1;margin:.4em 0}p{color:#b6c5d8}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:24px 0}
+.card,section{background:#142137;border:1px solid #304059;border-radius:16px;padding:20px}
+.card strong{display:block;color:#39d4bf;font-size:2rem}.card span{color:#b6c5d8}
+.controls{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0}label{display:grid;gap:5px;color:#b6c5d8;font-size:.9rem}
+select{background:#0b1220;color:#e5edf7;border:1px solid #50627c;border-radius:8px;padding:10px;font:inherit}
+h2{margin:0;font-size:1.5rem}.row{display:grid;grid-template-columns:minmax(85px, 28%) 1fr 65px;gap:10px;align-items:center;margin:9px 0;font-size:.9rem}
+.label{overflow-wrap:anywhere}.track{height:22px;background:#23334d;border-radius:5px;overflow:hidden;display:flex}
+.bar{height:100%;background:#39d4bf;border-radius:4px}.tv{background:#83aaff}.value{text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:18px;color:#b6c5d8;font-size:.85rem}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:#39d4bf}
+footer{color:#a2b1c4;font-size:.85rem;margin-top:20px}button:focus-visible,select:focus-visible{outline:2px solid #39d4bf;outline-offset:3px}
+@media(max-width:480px){section,.card{padding:12px}.row{grid-template-columns:95px 1fr 45px;gap:6px;font-size:.8rem}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">Auspify · Python data analysis</div><h1>Netflix catalog analytics</h1>
+<p>Explore the supplied catalog by content type, country, release year, rating, and genre.</p></header>
+<div class="cards" id="cards"></div>
+<section><h2>Explore the catalog</h2>
+<div class="controls">
+<label>Analysis<select id="metric">
+<option value="types">Content type</option><option value="countries">Country</option>
+<option value="years">Release year</option><option value="ratings">Rating by type</option>
+<option value="genres">Genre</option></select></label>
+<label>Number of entries<select id="limit"><option>10</option><option>15</option><option>25</option><option value="all">All</option></select></label>
+</div>
+<p id="note"></p><div class="legend" id="legend" hidden></div>
+<div id="chart" aria-live="polite"></div></section>
+<footer>Source · Supplied Netflix catalog. Countries and genres may overlap. Counts describe catalog entries and do not measure viewing or revenue.</footer>
+</main>
+<script>
+const catalog = {"types": [{"type": "Movie", "titles": 6126}, {"type": "TV Show", "titles": 2664}], "countries": [{"country": "United States", "titles": 3240}, {"country": "India", "titles": 1057}, {"country": "United Kingdom", "titles": 638}, {"country": "Pakistan", "titles": 421}, {"country": "Canada", "titles": 271}, {"country": "Japan", "titles": 259}, {"country": "South Korea", "titles": 214}, {"country": "France", "titles": 213}, {"country": "Spain", "titles": 182}, {"country": "Mexico", "titles": 138}, {"country": "Egypt", "titles": 123}, {"country": "Australia", "titles": 114}, {"country": "Turkey", "titles": 112}, {"country": "Nigeria", "titles": 105}, {"country": "Germany", "titles": 104}, {"country": "China", "titles": 100}, {"country": "Brazil", "titles": 88}, {"country": "Indonesia", "titles": 86}, {"country": "Taiwan", "titles": 86}, {"country": "Philippines", "titles": 83}, {"country": "Hong Kong", "titles": 79}, {"country": "Argentina", "titles": 76}, {"country": "Italy", "titles": 66}, {"country": "Thailand", "titles": 66}, {"country": "Colombia", "titles": 42}, {"country": "South Africa", "titles": 42}, {"country": "Denmark", "titles": 30}, {"country": "Poland", "titles": 30}, {"country": "Ireland", "titles": 28}, {"country": "Netherlands", "titles": 28}, {"country": "Singapore", "titles": 28}, {"country": "Lebanon", "titles": 24}, {"country": "Malaysia", "titles": 23}, {"country": "Chile", "titles": 22}, {"country": "Israel", "titles": 22}, {"country": "Norway", "titles": 21}, {"country": "United Arab Emirates", "titles": 21}, {"country": "Russia", "titles": 19}, {"country": "Sweden", "titles": 19}, {"country": "Belgium", "titles": 18}, {"country": "New Zealand", "titles": 17}, {"country": "Saudi Arabia", "titles": 12}, {"country": "Romania", "titles": 10}, {"country": "Austria", "titles": 9}, {"country": "Uruguay", "titles": 9}, {"country": "Switzerland", "titles": 8}, {"country": "Kuwait", "titles": 7}, {"country": "Vietnam", "titles": 7}, {"country": "Czech Republic", "titles": 6}, {"country": "Finland", "titles": 6}, {"country": "Iceland", "titles": 6}, {"country": "Peru", "titles": 6}, {"country": "Bulgaria", "titles": 5}, {"country": "Hungary", "titles": 5}, {"country": "Ghana", "titles": 4}, {"country": "Kenya", "titles": 4}, {"country": "Portugal", "titles": 4}, {"country": "Bangladesh", "titles": 3}, {"country": "Serbia", "titles": 3}, {"country": "Cambodia", "titles": 2}, {"country": "Croatia", "titles": 2}, {"country": "Georgia", "titles": 2}, {"country": "Jordan", "titles": 2}, {"country": "Mauritius", "titles": 2}, {"country": "Syria", "titles": 2}, {"country": "Ukraine", "titles": 2}, {"country": "Venezuela", "titles": 2}, {"country": "Belarus", "titles": 1}, {"country": "Cameroon", "titles": 1}, {"country": "Cyprus", "titles": 1}, {"country": "Greece", "titles": 1}, {"country": "Guatemala", "titles": 1}, {"country": "Iran", "titles": 1}, {"country": "Jamaica", "titles": 1}, {"country": "Luxembourg", "titles": 1}, {"country": "Mozambique", "titles": 1}, {"country": "Namibia", "titles": 1}, {"country": "Paraguay", "titles": 1}, {"country": "Puerto Rico", "titles": 1}, {"country": "Senegal", "titles": 1}, {"country": "Slovenia", "titles": 1}, {"country": "Somalia", "titles": 1}, {"country": "Soviet Union", "titles": 1}, {"country": "West Germany", "titles": 1}, {"country": "Zimbabwe", "titles": 1}], "genres": [{"listed_in": "International Movies", "titles": 2752}, {"listed_in": "Dramas", "titles": 2426}, {"listed_in": "Comedies", "titles": 1674}, {"listed_in": "International TV Shows", "titles": 1349}, {"listed_in": "Documentaries", "titles": 869}, {"listed_in": "Action & Adventure", "titles": 859}, {"listed_in": "TV Dramas", "titles": 762}, {"listed_in": "Independent Movies", "titles": 756}, {"listed_in": "Children & Family Movies", "titles": 641}, {"listed_in": "Romantic Movies", "titles": 616}, {"listed_in": "Thrillers", "titles": 577}, {"listed_in": "TV Comedies", "titles": 573}, {"listed_in": "Crime TV Shows", "titles": 469}, {"listed_in": "Kids' TV", "titles": 448}, {"listed_in": "Docuseries", "titles": 394}, {"listed_in": "Music & Musicals", "titles": 375}, {"listed_in": "Romantic TV Shows", "titles": 370}, {"listed_in": "Horror Movies", "titles": 357}, {"listed_in": "Stand-Up Comedy", "titles": 343}, {"listed_in": "Reality TV", "titles": 255}, {"listed_in": "British TV Shows", "titles": 252}, {"listed_in": "Sci-Fi & Fantasy", "titles": 243}, {"listed_in": "Sports Movies", "titles": 219}, {"listed_in": "Anime Series", "titles": 174}, {"listed_in": "Spanish-Language TV Shows", "titles": 173}, {"listed_in": "TV Action & Adventure", "titles": 167}, {"listed_in": "Korean TV Shows", "titles": 151}, {"listed_in": "Classic Movies", "titles": 116}, {"listed_in": "LGBTQ Movies", "titles": 102}, {"listed_in": "TV Mysteries", "titles": 98}, {"listed_in": "Science & Nature TV", "titles": 92}, {"listed_in": "TV Sci-Fi & Fantasy", "titles": 83}, {"listed_in": "TV Horror", "titles": 75}, {"listed_in": "Anime Features", "titles": 71}, {"listed_in": "Cult Movies", "titles": 71}, {"listed_in": "Teen TV Shows", "titles": 69}, {"listed_in": "Faith & Spirituality", "titles": 65}, {"listed_in": "TV Thrillers", "titles": 57}, {"listed_in": "Stand-Up Comedy & Talk Shows", "titles": 56}, {"listed_in": "Movies", "titles": 53}, {"listed_in": "Classic & Cult TV", "titles": 26}, {"listed_in": "TV Shows", "titles": 16}], "ratings": [{"rating": "TV-MA", "Movie": 2062, "TV Show": 1143, "total": 3205}, {"rating": "TV-14", "Movie": 1427, "TV Show": 730, "total": 2157}, {"rating": "TV-PG", "Movie": 540, "TV Show": 321, "total": 861}, {"rating": "R", "Movie": 797, "TV Show": 2, "total": 799}, {"rating": "PG-13", "Movie": 490, "TV Show": 0, "total": 490}, {"rating": "TV-Y7", "Movie": 139, "TV Show": 194, "total": 333}, {"rating": "TV-Y", "Movie": 131, "TV Show": 175, "total": 306}, {"rating": "PG", "Movie": 287, "TV Show": 0, "total": 287}, {"rating": "TV-G", "Movie": 126, "TV Show": 94, "total": 220}, {"rating": "NR", "Movie": 75, "TV Show": 4, "total": 79}, {"rating": "G", "Movie": 41, "TV Show": 0, "total": 41}, {"rating": "TV-Y7-FV", "Movie": 5, "TV Show": 1, "total": 6}, {"rating": "NC-17", "Movie": 3, "TV Show": 0, "total": 3}, {"rating": "UR", "Movie": 3, "TV Show": 0, "total": 3}], "years": [{"release_year": 1925, "titles": 1}, {"release_year": 1942, "titles": 2}, {"release_year": 1943, "titles": 3}, {"release_year": 1944, "titles": 3}, {"release_year": 1945, "titles": 4}, {"release_year": 1946, "titles": 2}, {"release_year": 1947, "titles": 1}, {"release_year": 1954, "titles": 2}, {"release_year": 1955, "titles": 3}, {"release_year": 1956, "titles": 2}, {"release_year": 1958, "titles": 3}, {"release_year": 1959, "titles": 1}, {"release_year": 1960, "titles": 4}, {"release_year": 1961, "titles": 1}, {"release_year": 1962, "titles": 3}, {"release_year": 1963, "titles": 2}, {"release_year": 1964, "titles": 2}, {"release_year": 1965, "titles": 2}, {"release_year": 1966, "titles": 1}, {"release_year": 1967, "titles": 5}, {"release_year": 1968, "titles": 3}, {"release_year": 1969, "titles": 2}, {"release_year": 1970, "titles": 2}, {"release_year": 1971, "titles": 5}, {"release_year": 1972, "titles": 5}, {"release_year": 1973, "titles": 10}, {"release_year": 1974, "titles": 7}, {"release_year": 1975, "titles": 7}, {"release_year": 1976, "titles": 9}, {"release_year": 1977, "titles": 7}, {"release_year": 1978, "titles": 7}, {"release_year": 1979, "titles": 11}, {"release_year": 1980, "titles": 11}, {"release_year": 1981, "titles": 13}, {"release_year": 1982, "titles": 17}, {"release_year": 1983, "titles": 11}, {"release_year": 1984, "titles": 12}, {"release_year": 1985, "titles": 10}, {"release_year": 1986, "titles": 13}, {"release_year": 1987, "titles": 8}, {"release_year": 1988, "titles": 18}, {"release_year": 1989, "titles": 16}, {"release_year": 1990, "titles": 22}, {"release_year": 1991, "titles": 17}, {"release_year": 1992, "titles": 23}, {"release_year": 1993, "titles": 28}, {"release_year": 1994, "titles": 22}, {"release_year": 1995, "titles": 25}, {"release_year": 1996, "titles": 24}, {"release_year": 1997, "titles": 38}, {"release_year": 1998, "titles": 36}, {"release_year": 1999, "titles": 39}, {"release_year": 2000, "titles": 37}, {"release_year": 2001, "titles": 45}, {"release_year": 2002, "titles": 51}, {"release_year": 2003, "titles": 59}, {"release_year": 2004, "titles": 64}, {"release_year": 2005, "titles": 80}, {"release_year": 2006, "titles": 96}, {"release_year": 2007, "titles": 88}, {"release_year": 2008, "titles": 135}, {"release_year": 2009, "titles": 152}, {"release_year": 2010, "titles": 192}, {"release_year": 2011, "titles": 185}, {"release_year": 2012, "titles": 236}, {"release_year": 2013, "titles": 286}, {"release_year": 2014, "titles": 352}, {"release_year": 2015, "titles": 555}, {"release_year": 2016, "titles": 901}, {"release_year": 2017, "titles": 1030}, {"release_year": 2018, "titles": 1146}, {"release_year": 2019, "titles": 1030}, {"release_year": 2020, "titles": 953}, {"release_year": 2021, "titles": 592}]};
+const number = n => Number(n).toLocaleString('en-US');
+const total = catalog.types.reduce((a,b)=>a+b.titles,0);
+const cards = document.getElementById('cards');
+for (const [label,value] of [['Total titles',total],...catalog.types.map(x=>[x.type,x.titles])]){
+ const c=document.createElement('div');c.className='card';
+ const s=document.createElement('strong');s.textContent=number(value);
+ const t=document.createElement('span');t.textContent=label;c.append(s,t);cards.append(c);
+}
+const metric=document.getElementById('metric'), limit=document.getElementById('limit');
+const notes={types:'Number of titles in each content type.',countries:'Each title is counted for each country listed. Missing countries are excluded.',years:'Titles grouped by original release year. The most represented years are shown first.',ratings:'Counts by rating and content type. Missing ratings are excluded.',genres:'Each title is counted for each genre label listed.'};
+function render(){
+ const key=metric.value;let rows=[...catalog[key]];
+ const label={types:'type',countries:'country',years:'release_year',ratings:'rating',genres:'listed_in'}[key];
+ if(key==='ratings')rows=rows.map(x=>({...x,titles:x.total}));
+ rows.sort((a,b)=>b.titles-a.titles);
+ if(limit.value!=='all')rows=rows.slice(0,Number(limit.value));
+ if(key==='years')rows.sort((a,b)=>a.release_year-b.release_year);
+ const max=Math.max(1,...rows.map(x=>x.titles));
+ document.getElementById('note').textContent=notes[key];
+ const chart=document.getElementById('chart');chart.replaceChildren();
+ const legend=document.getElementById('legend');legend.replaceChildren();legend.hidden=key!=='ratings';
+ if(key==='ratings'){
+  legend.style.display='flex';
+  for(const [name,cls] of [['Movie',''],['TV Show','tv']]){
+   const item=document.createElement('span'),dot=document.createElement('i');dot.className='dot '+cls;
+   item.append(dot,document.createTextNode(name));legend.append(item);
+  }
+ }else{legend.style.display='none'}
+ for(const r of rows){
+  const row=document.createElement('div');row.className='row';
+  const name=document.createElement('span');name.className='label';name.textContent=r[label];
+  const track=document.createElement('div');track.className='track';
+  const segments=key==='ratings'?[[r.Movie,false],[r['TV Show'],true]]:[[r.titles,false]];
+  for(const [n,tv] of segments){
+   const bar=document.createElement('div');bar.className='bar'+(tv?' tv':'');
+   bar.style.width=(100*n/max)+'%';track.append(bar);
+  }
+  const value=document.createElement('span');value.className='value';value.textContent=number(r.titles);
+  if(key==='ratings')row.title='Movie: '+r.Movie+' | TV Show: '+r['TV Show'];
+  row.append(name,track,value);chart.append(row);
+ }
+}
+metric.addEventListener('change',render);limit.addEventListener('change',render);render();
+</script>
+</body></html>
