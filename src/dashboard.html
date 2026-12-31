@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Netflix Catalog Analytics | Auspify</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e5edf7;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:clamp(18px,4vw,48px)}header{border-bottom:1px solid #304059;padding-bottom:24px}
+.eyebrow{color:#39d4bf;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.76rem}
+h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.1;margin:.4em 0}p{color:#b6c5d8}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:24px 0}
+.card,section{background:#142137;border:1px solid #304059;border-radius:16px;padding:20px}
+.card strong{display:block;color:#39d4bf;font-size:2rem}.card span{color:#b6c5d8}
+.controls{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0}label{display:grid;gap:5px;color:#b6c5d8;font-size:.9rem}
+select{background:#0b1220;color:#e5edf7;border:1px solid #50627c;border-radius:8px;padding:10px;font:inherit}
+h2{margin:0;font-size:1.5rem}.row{display:grid;grid-template-columns:minmax(85px, 28%) 1fr 65px;gap:10px;align-items:center;margin:9px 0;font-size:.9rem}
+.label{overflow-wrap:anywhere}.track{height:22px;background:#23334d;border-radius:5px;overflow:hidden;display:flex}
+.bar{height:100%;background:#39d4bf;border-radius:4px}.tv{background:#83aaff}.value{text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:18px;color:#b6c5d8;font-size:.85rem}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:#39d4bf}
+footer{color:#a2b1c4;font-size:.85rem;margin-top:20px}button:focus-visible,select:focus-visible{outline:2px solid #39d4bf;outline-offset:3px}
+@media(max-width:480px){section,.card{padding:12px}.row{grid-template-columns:95px 1fr 45px;gap:6px;font-size:.8rem}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">Auspify · Python data analysis</div><h1>Netflix catalog analytics</h1>
+<p>Explore the supplied catalog by content type, country, release year, rating, and genre.</p></header>
+<div class="cards" id="cards"></div>
+<section><h2>Explore the catalog</h2>
+<div class="controls">
+<label>Analysis<select id="metric">
+<option value="types">Content type</option><option value="countries">Country</option>
+<option value="years">Release year</option><option value="ratings">Rating by type</option>
+<option value="genres">Genre</option></select></label>
+<label>Number of entries<select id="limit"><option>10</option><option>15</option><option>25</option><option value="all">All</option></select></label>
+</div>
+<p id="note"></p><div class="legend" id="legend" hidden></div>
+<div id="chart" aria-live="polite"></div></section>
+<footer>Source · Supplied Netflix catalog. Countries and genres may overlap. Counts describe catalog entries and do not measure viewing or revenue.</footer>
+</main>
+<script>
+const catalog = __CATALOG_DATA__;
+const number = n => Number(n).toLocaleString('en-US');
+const total = catalog.types.reduce((a,b)=>a+b.titles,0);
+const cards = document.getElementById('cards');
+for (const [label,value] of [['Total titles',total],...catalog.types.map(x=>[x.type,x.titles])]){
+ const c=document.createElement('div');c.className='card';
+ const s=document.createElement('strong');s.textContent=number(value);
+ const t=document.createElement('span');t.textContent=label;c.append(s,t);cards.append(c);
+}
+const metric=document.getElementById('metric'), limit=document.getElementById('limit');
+const notes={types:'Number of titles in each content type.',countries:'Each title is counted for each country listed. Missing countries are excluded.',years:'Titles grouped by original release year. The most represented years are shown first.',ratings:'Counts by rating and content type. Missing ratings are excluded.',genres:'Each title is counted for each genre label listed.'};
+function render(){
+ const key=metric.value;let rows=[...catalog[key]];
+ const label={types:'type',countries:'country',years:'release_year',ratings:'rating',genres:'listed_in'}[key];
+ if(key==='ratings')rows=rows.map(x=>({...x,titles:x.total}));
+ rows.sort((a,b)=>b.titles-a.titles);
+ if(limit.value!=='all')rows=rows.slice(0,Number(limit.value));
+ if(key==='years')rows.sort((a,b)=>a.release_year-b.release_year);
+ const max=Math.max(1,...rows.map(x=>x.titles));
+ document.getElementById('note').textContent=notes[key];
+ const chart=document.getElementById('chart');chart.replaceChildren();
+ const legend=document.getElementById('legend');legend.replaceChildren();legend.hidden=key!=='ratings';
+ if(key==='ratings'){
+  legend.style.display='flex';
+  for(const [name,cls] of [['Movie',''],['TV Show','tv']]){
+   const item=document.createElement('span'),dot=document.createElement('i');dot.className='dot '+cls;
+   item.append(dot,document.createTextNode(name));legend.append(item);
+  }
+ }else{legend.style.display='none'}
+ for(const r of rows){
+  const row=document.createElement('div');row.className='row';
+  const name=document.createElement('span');name.className='label';name.textContent=r[label];
+  const track=document.createElement('div');track.className='track';
+  const segments=key==='ratings'?[[r.Movie,false],[r['TV Show'],true]]:[[r.titles,false]];
+  for(const [n,tv] of segments){
+   const bar=document.createElement('div');bar.className='bar'+(tv?' tv':'');
+   bar.style.width=(100*n/max)+'%';track.append(bar);
+  }
+  const value=document.createElement('span');value.className='value';value.textContent=number(r.titles);
+  if(key==='ratings')row.title='Movie: '+r.Movie+' | TV Show: '+r['TV Show'];
+  row.append(name,track,value);chart.append(row);
+ }
+}
+metric.addEventListener('change',render);limit.addEventListener('change',render);render();
+</script>
+</body></html>
+
